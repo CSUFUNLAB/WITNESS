@@ -1,0 +1,46 @@
+Model,Dataset,Task,TaskDisplay,precision,recall,f1
+Logistic Regression,iperf,fault_classification,Classification,0.46359642581756605,0.46968822918794595,0.4615482441100692
+Multilayer Perceptron,iperf,fault_classification,Classification,0.46276586986745283,0.43097346044942514,0.4206595253459433
+Random Forest,iperf,fault_classification,Classification,0.6654036148291393,0.46449494087603166,0.4327161347376068
+Support Vector Machine,iperf,fault_classification,Classification,0.49096625497334023,0.4110014784105622,0.40762044547431503
+k Nearest Neighbors,iperf,fault_classification,Classification,0.35136131421419453,0.33706509533806084,0.34063829630530446
+Logistic Regression,tcpdump,fault_classification,Classification,0.6293987079264892,0.6273621680834978,0.6240350711778851
+Multilayer Perceptron,tcpdump,fault_classification,Classification,0.6595087648841187,0.641965936938528,0.6449892154350233
+Random Forest,tcpdump,fault_classification,Classification,0.6377473465299167,0.6144961477293176,0.606860937929407
+Support Vector Machine,tcpdump,fault_classification,Classification,0.6542972184062082,0.6260063505358936,0.6225048115945788
+k Nearest Neighbors,tcpdump,fault_classification,Classification,0.5519257740950116,0.499342252489078,0.510934792457048
+Logistic Regression,warning,fault_classification,Classification,0.8090818629182093,0.8005429106432046,0.7982235718021865
+Multilayer Perceptron,warning,fault_classification,Classification,0.8304289224819276,0.8095522439927155,0.8110660858577088
+Random Forest,warning,fault_classification,Classification,0.7241617826841829,0.6850648982850763,0.6801707114380565
+Support Vector Machine,warning,fault_classification,Classification,0.786906806039087,0.7653047377263202,0.7662941793552438
+k Nearest Neighbors,warning,fault_classification,Classification,0.7521941007155436,0.7390354336035599,0.742065292495478
+Logistic Regression,iperf,fault_diagnosis,Diagnosis,0.9333333333333333,0.66,0.7732217573221758
+Multilayer Perceptron,iperf,fault_diagnosis,Diagnosis,0.883629191321499,0.64,0.7423363711681855
+Random Forest,iperf,fault_diagnosis,Diagnosis,0.8858447488584474,0.5542857142857143,0.6818980667838312
+Support Vector Machine,iperf,fault_diagnosis,Diagnosis,0.9049881235154394,0.5442857142857143,0.6797502230151651
+k Nearest Neighbors,iperf,fault_diagnosis,Diagnosis,0.7720706260032103,0.6871428571428572,0.72713529856387
+Logistic Regression,tcpdump,fault_diagnosis,Diagnosis,0.9234972677595629,0.7242857142857143,0.811849479583667
+Multilayer Perceptron,tcpdump,fault_diagnosis,Diagnosis,0.9542743538767395,0.6857142857142857,0.7980049875311721
+Random Forest,tcpdump,fault_diagnosis,Diagnosis,0.9030612244897959,0.7585714285714286,0.8245341614906831
+Support Vector Machine,tcpdump,fault_diagnosis,Diagnosis,0.9467680608365019,0.7114285714285714,0.8123980424143555
+k Nearest Neighbors,tcpdump,fault_diagnosis,Diagnosis,0.8634868421052632,0.75,0.8027522935779816
+Logistic Regression,warning,fault_diagnosis,Diagnosis,0.9568965517241379,0.7928571428571428,0.8671875
+Multilayer Perceptron,warning,fault_diagnosis,Diagnosis,0.9175084175084175,0.7785714285714286,0.8423493044822257
+Random Forest,warning,fault_diagnosis,Diagnosis,0.9506726457399103,0.6057142857142858,0.7399650959860384
+Support Vector Machine,warning,fault_diagnosis,Diagnosis,0.9825581395348837,0.7242857142857143,0.8338815789473685
+k Nearest Neighbors,warning,fault_diagnosis,Diagnosis,0.9032786885245901,0.7871428571428571,0.8412213740458014
+Logistic Regression,iperf,fault_localization,Localization,0.31180970491920224,0.3298455092389927,0.3077303845117329
+Multilayer Perceptron,iperf,fault_localization,Localization,0.3279288366333889,0.3162933118705154,0.3188284112295767
+Random Forest,iperf,fault_localization,Localization,0.3721367247946576,0.37908702577929254,0.3270715057786826
+Support Vector Machine,iperf,fault_localization,Localization,0.3298603022127776,0.3474897325911236,0.30364907962426013
+k Nearest Neighbors,iperf,fault_localization,Localization,0.29502981643856596,0.2944309197784302,0.29412410424599633
+Logistic Regression,tcpdump,fault_localization,Localization,0.4552511030670252,0.47182005913280933,0.4594620168816856
+Multilayer Perceptron,tcpdump,fault_localization,Localization,0.5036590257879034,0.49448582040334566,0.4963225612217039
+Random Forest,tcpdump,fault_localization,Localization,0.46855782490527265,0.49002526643626887,0.4569154118621211
+Support Vector Machine,tcpdump,fault_localization,Localization,0.4451587183602528,0.47529717463221643,0.44676675912892966
+k Nearest Neighbors,tcpdump,fault_localization,Localization,0.36907764886647226,0.3721566118318954,0.3699676820084745
+Logistic Regression,warning,fault_localization,Localization,0.673977365351401,0.6868137241935866,0.6772625020564846
+Multilayer Perceptron,warning,fault_localization,Localization,0.7212641280419296,0.6733792567594716,0.6882274398836183
+Random Forest,warning,fault_localization,Localization,0.6269703301309948,0.6462345318948182,0.6063827817389977
+Support Vector Machine,warning,fault_localization,Localization,0.6277355343567592,0.6211549669160739,0.6202039768143803
+k Nearest Neighbors,warning,fault_localization,Localization,0.6045552500443694,0.5681903635274292,0.5806109918515329

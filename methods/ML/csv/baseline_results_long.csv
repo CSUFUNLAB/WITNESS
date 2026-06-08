@@ -1,0 +1,211 @@
+Dataset,Task,Label,precision,recall,f1,Model
+iperf,fault_diagnosis,overall,0.7720706260032103,0.6871428571428572,0.72713529856387,k Nearest Neighbors
+iperf,fault_classification,AppCrash,0.3246753246753247,0.30864197530864196,0.3164556962025316,k Nearest Neighbors
+iperf,fault_classification,AppSlowdown,0.21782178217821782,0.29333333333333333,0.25,k Nearest Neighbors
+iperf,fault_classification,BeaconLoss,0.21428571428571427,0.11538461538461539,0.15,k Nearest Neighbors
+iperf,fault_classification,BufferBloat,0.1111111111111111,0.14285714285714285,0.125,k Nearest Neighbors
+iperf,fault_classification,HiddenNode,0.7083333333333334,0.68,0.6938775510204083,k Nearest Neighbors
+iperf,fault_classification,NodeCrash,0.1568627450980392,0.12121212121212122,0.13675213675213677,k Nearest Neighbors
+iperf,fault_classification,PoorLinkQuality,0.29545454545454547,0.24528301886792453,0.26804123711340205,k Nearest Neighbors
+iperf,fault_classification,ProbeFailure,0.16049382716049382,0.21311475409836064,0.18309859154929578,k Nearest Neighbors
+iperf,fault_classification,QueueOverflow,0.32,0.32,0.32,k Nearest Neighbors
+iperf,fault_classification,RateAdaptation,0.38333333333333336,0.4423076923076923,0.41071428571428575,k Nearest Neighbors
+iperf,fault_classification,TrafficOverload,0.9726027397260274,0.8255813953488372,0.8930817610062893,k Nearest Neighbors
+iperf,fault_classification,overall,0.35136131421419453,0.33706509533806084,0.34063829630530446,k Nearest Neighbors
+iperf,fault_localization,overall,0.29502981643856596,0.2944309197784302,0.29412410424599633,k Nearest Neighbors
+tcpdump,fault_diagnosis,overall,0.8634868421052632,0.75,0.8027522935779816,k Nearest Neighbors
+tcpdump,fault_classification,AppCrash,0.847457627118644,0.6172839506172839,0.7142857142857142,k Nearest Neighbors
+tcpdump,fault_classification,AppSlowdown,0.28421052631578947,0.36,0.3176470588235294,k Nearest Neighbors
+tcpdump,fault_classification,BeaconLoss,0.9696969696969697,0.6153846153846154,0.7529411764705882,k Nearest Neighbors
+tcpdump,fault_classification,BufferBloat,0.17777777777777778,0.16326530612244897,0.1702127659574468,k Nearest Neighbors
+tcpdump,fault_classification,HiddenNode,0.5833333333333334,0.84,0.6885245901639344,k Nearest Neighbors
+tcpdump,fault_classification,NodeCrash,0.6142857142857143,0.6515151515151515,0.6323529411764707,k Nearest Neighbors
+tcpdump,fault_classification,PoorLinkQuality,0.2894736842105263,0.41509433962264153,0.3410852713178295,k Nearest Neighbors
+tcpdump,fault_classification,ProbeFailure,0.7727272727272727,0.5573770491803278,0.6476190476190475,k Nearest Neighbors
+tcpdump,fault_classification,QueueOverflow,0.2692307692307692,0.28,0.27450980392156865,k Nearest Neighbors
+tcpdump,fault_classification,RateAdaptation,0.3384615384615385,0.4230769230769231,0.37606837606837606,k Nearest Neighbors
+tcpdump,fault_classification,TrafficOverload,0.9245283018867925,0.5697674418604651,0.7050359712230215,k Nearest Neighbors
+tcpdump,fault_classification,overall,0.5519257740950116,0.499342252489078,0.510934792457048,k Nearest Neighbors
+tcpdump,fault_localization,overall,0.36907764886647226,0.3721566118318954,0.3699676820084745,k Nearest Neighbors
+warning,fault_diagnosis,overall,0.9032786885245901,0.7871428571428571,0.8412213740458014,k Nearest Neighbors
+warning,fault_classification,AppCrash,0.9324324324324325,0.8518518518518519,0.8903225806451613,k Nearest Neighbors
+warning,fault_classification,AppSlowdown,0.6712328767123288,0.6533333333333333,0.6621621621621622,k Nearest Neighbors
+warning,fault_classification,BeaconLoss,0.8260869565217391,0.7307692307692307,0.7755102040816326,k Nearest Neighbors
+warning,fault_classification,BufferBloat,0.4117647058823529,0.5714285714285714,0.4786324786324786,k Nearest Neighbors
+warning,fault_classification,HiddenNode,0.925,0.9866666666666667,0.9548387096774195,k Nearest Neighbors
+warning,fault_classification,NodeCrash,0.8939393939393939,0.8939393939393939,0.8939393939393939,k Nearest Neighbors
+warning,fault_classification,PoorLinkQuality,0.8421052631578947,0.9056603773584906,0.8727272727272727,k Nearest Neighbors
+warning,fault_classification,ProbeFailure,0.8275862068965517,0.7868852459016393,0.8067226890756303,k Nearest Neighbors
+warning,fault_classification,QueueOverflow,0.75,0.54,0.627906976744186,k Nearest Neighbors
+warning,fault_classification,RateAdaptation,0.5918367346938775,0.5576923076923077,0.5742574257425743,k Nearest Neighbors
+warning,fault_classification,TrafficOverload,0.6021505376344086,0.6511627906976745,0.6256983240223464,k Nearest Neighbors
+warning,fault_classification,overall,0.7521941007155436,0.7390354336035599,0.742065292495478,k Nearest Neighbors
+warning,fault_localization,overall,0.6045552500443694,0.5681903635274292,0.5806109918515329,k Nearest Neighbors
+iperf,fault_diagnosis,overall,0.9333333333333333,0.66,0.7732217573221758,Logistic Regression
+iperf,fault_classification,AppCrash,0.3770491803278688,0.2839506172839506,0.323943661971831,Logistic Regression
+iperf,fault_classification,AppSlowdown,0.37349397590361444,0.41333333333333333,0.3924050632911392,Logistic Regression
+iperf,fault_classification,BeaconLoss,0.3584905660377358,0.36538461538461536,0.3619047619047619,Logistic Regression
+iperf,fault_classification,BufferBloat,0.3076923076923077,0.24489795918367346,0.2727272727272727,Logistic Regression
+iperf,fault_classification,HiddenNode,0.8089887640449438,0.96,0.8780487804878049,Logistic Regression
+iperf,fault_classification,NodeCrash,0.25862068965517243,0.22727272727272727,0.24193548387096775,Logistic Regression
+iperf,fault_classification,PoorLinkQuality,0.5,0.39622641509433965,0.4421052631578948,Logistic Regression
+iperf,fault_classification,ProbeFailure,0.21428571428571427,0.19672131147540983,0.20512820512820512,Logistic Regression
+iperf,fault_classification,QueueOverflow,0.5957446808510638,0.56,0.577319587628866,Logistic Regression
+iperf,fault_classification,RateAdaptation,0.3409090909090909,0.5769230769230769,0.42857142857142855,Logistic Regression
+iperf,fault_classification,TrafficOverload,0.9642857142857143,0.9418604651162791,0.9529411764705882,Logistic Regression
+iperf,fault_classification,overall,0.46359642581756605,0.46968822918794595,0.4615482441100692,Logistic Regression
+iperf,fault_localization,overall,0.31180970491920224,0.3298455092389927,0.3077303845117329,Logistic Regression
+tcpdump,fault_diagnosis,overall,0.9234972677595629,0.7242857142857143,0.811849479583667,Logistic Regression
+tcpdump,fault_classification,AppCrash,0.6756756756756757,0.6172839506172839,0.6451612903225807,Logistic Regression
+tcpdump,fault_classification,AppSlowdown,0.5064935064935064,0.52,0.513157894736842,Logistic Regression
+tcpdump,fault_classification,BeaconLoss,0.7755102040816326,0.7307692307692307,0.7524752475247524,Logistic Regression
+tcpdump,fault_classification,BufferBloat,0.43137254901960786,0.4489795918367347,0.43999999999999995,Logistic Regression
+tcpdump,fault_classification,HiddenNode,0.8433734939759037,0.9333333333333333,0.8860759493670886,Logistic Regression
+tcpdump,fault_classification,NodeCrash,0.7166666666666667,0.6515151515151515,0.6825396825396826,Logistic Regression
+tcpdump,fault_classification,PoorLinkQuality,0.5476190476190477,0.4339622641509434,0.48421052631578954,Logistic Regression
+tcpdump,fault_classification,ProbeFailure,0.582089552238806,0.639344262295082,0.609375,Logistic Regression
+tcpdump,fault_classification,QueueOverflow,0.3888888888888889,0.28,0.32558139534883723,Logistic Regression
+tcpdump,fault_classification,RateAdaptation,0.45569620253164556,0.6923076923076923,0.549618320610687,Logistic Regression
+tcpdump,fault_classification,TrafficOverload,1.0,0.9534883720930233,0.9761904761904763,Logistic Regression
+tcpdump,fault_classification,overall,0.6293987079264892,0.6273621680834978,0.6240350711778851,Logistic Regression
+tcpdump,fault_localization,overall,0.4552511030670252,0.47182005913280933,0.4594620168816856,Logistic Regression
+warning,fault_diagnosis,overall,0.9568965517241379,0.7928571428571428,0.8671875,Logistic Regression
+warning,fault_classification,AppCrash,1.0,0.9753086419753086,0.9875,Logistic Regression
+warning,fault_classification,AppSlowdown,0.9130434782608695,0.56,0.6942148760330579,Logistic Regression
+warning,fault_classification,BeaconLoss,0.8095238095238095,0.6538461538461539,0.7234042553191489,Logistic Regression
+warning,fault_classification,BufferBloat,0.4915254237288136,0.5918367346938775,0.5370370370370371,Logistic Regression
+warning,fault_classification,HiddenNode,0.8522727272727273,1.0,0.9202453987730062,Logistic Regression
+warning,fault_classification,NodeCrash,1.0,0.9696969696969697,0.9846153846153847,Logistic Regression
+warning,fault_classification,PoorLinkQuality,0.9811320754716981,0.9811320754716981,0.9811320754716981,Logistic Regression
+warning,fault_classification,ProbeFailure,0.7391304347826086,0.8360655737704918,0.7846153846153846,Logistic Regression
+warning,fault_classification,QueueOverflow,0.8085106382978723,0.76,0.7835051546391754,Logistic Regression
+warning,fault_classification,RateAdaptation,0.6825396825396826,0.8269230769230769,0.7478260869565218,Logistic Regression
+warning,fault_classification,TrafficOverload,0.6222222222222222,0.6511627906976745,0.6363636363636364,Logistic Regression
+warning,fault_classification,overall,0.8090818629182093,0.8005429106432046,0.7982235718021865,Logistic Regression
+warning,fault_localization,overall,0.673977365351401,0.6868137241935866,0.6772625020564846,Logistic Regression
+iperf,fault_diagnosis,overall,0.883629191321499,0.64,0.7423363711681855,Multilayer Perceptron
+iperf,fault_classification,AppCrash,0.3114754098360656,0.2345679012345679,0.2676056338028169,Multilayer Perceptron
+iperf,fault_classification,AppSlowdown,0.3076923076923077,0.5866666666666667,0.4036697247706422,Multilayer Perceptron
+iperf,fault_classification,BeaconLoss,0.4,0.19230769230769232,0.25974025974025977,Multilayer Perceptron
+iperf,fault_classification,BufferBloat,0.16666666666666666,0.02040816326530612,0.03636363636363636,Multilayer Perceptron
+iperf,fault_classification,HiddenNode,0.8295454545454546,0.9733333333333334,0.8957055214723927,Multilayer Perceptron
+iperf,fault_classification,NodeCrash,0.23026315789473684,0.5303030303030303,0.3211009174311926,Multilayer Perceptron
+iperf,fault_classification,PoorLinkQuality,0.46153846153846156,0.33962264150943394,0.3913043478260869,Multilayer Perceptron
+iperf,fault_classification,ProbeFailure,0.19047619047619047,0.06557377049180328,0.0975609756097561,Multilayer Perceptron
+iperf,fault_classification,QueueOverflow,0.9032258064516129,0.56,0.691358024691358,Multilayer Perceptron
+iperf,fault_classification,RateAdaptation,0.3018867924528302,0.3076923076923077,0.3047619047619048,Multilayer Perceptron
+iperf,fault_classification,TrafficOverload,0.9876543209876543,0.9302325581395349,0.9580838323353293,Multilayer Perceptron
+iperf,fault_classification,overall,0.46276586986745283,0.43097346044942514,0.4206595253459433,Multilayer Perceptron
+iperf,fault_localization,overall,0.3279288366333889,0.3162933118705154,0.3188284112295767,Multilayer Perceptron
+tcpdump,fault_diagnosis,overall,0.9542743538767395,0.6857142857142857,0.7980049875311721,Multilayer Perceptron
+tcpdump,fault_classification,AppCrash,0.8153846153846154,0.654320987654321,0.726027397260274,Multilayer Perceptron
+tcpdump,fault_classification,AppSlowdown,0.5555555555555556,0.5333333333333333,0.5442176870748299,Multilayer Perceptron
+tcpdump,fault_classification,BeaconLoss,0.8181818181818182,0.6923076923076923,0.7500000000000001,Multilayer Perceptron
+tcpdump,fault_classification,BufferBloat,0.3026315789473684,0.46938775510204084,0.368,Multilayer Perceptron
+tcpdump,fault_classification,HiddenNode,0.9210526315789473,0.9333333333333333,0.9271523178807947,Multilayer Perceptron
+tcpdump,fault_classification,NodeCrash,0.8367346938775511,0.6212121212121212,0.7130434782608696,Multilayer Perceptron
+tcpdump,fault_classification,PoorLinkQuality,0.44285714285714284,0.5849056603773585,0.5040650406504066,Multilayer Perceptron
+tcpdump,fault_classification,ProbeFailure,0.7058823529411765,0.7868852459016393,0.7441860465116278,Multilayer Perceptron
+tcpdump,fault_classification,QueueOverflow,0.2765957446808511,0.26,0.268041237113402,Multilayer Perceptron
+tcpdump,fault_classification,RateAdaptation,0.6181818181818182,0.6538461538461539,0.6355140186915889,Multilayer Perceptron
+tcpdump,fault_classification,TrafficOverload,0.9615384615384616,0.872093023255814,0.9146341463414634,Multilayer Perceptron
+tcpdump,fault_classification,overall,0.6595087648841187,0.641965936938528,0.6449892154350233,Multilayer Perceptron
+tcpdump,fault_localization,overall,0.5036590257879034,0.49448582040334566,0.4963225612217039,Multilayer Perceptron
+warning,fault_diagnosis,overall,0.9175084175084175,0.7785714285714286,0.8423493044822257,Multilayer Perceptron
+warning,fault_classification,AppCrash,1.0,0.9753086419753086,0.9875,Multilayer Perceptron
+warning,fault_classification,AppSlowdown,0.9183673469387755,0.6,0.7258064516129031,Multilayer Perceptron
+warning,fault_classification,BeaconLoss,0.8571428571428571,0.5769230769230769,0.689655172413793,Multilayer Perceptron
+warning,fault_classification,BufferBloat,0.4714285714285714,0.673469387755102,0.5546218487394957,Multilayer Perceptron
+warning,fault_classification,HiddenNode,0.9375,1.0,0.967741935483871,Multilayer Perceptron
+warning,fault_classification,NodeCrash,1.0,0.9696969696969697,0.9846153846153847,Multilayer Perceptron
+warning,fault_classification,PoorLinkQuality,1.0,0.9811320754716981,0.9904761904761905,Multilayer Perceptron
+warning,fault_classification,ProbeFailure,0.7142857142857143,0.9016393442622951,0.7971014492753624,Multilayer Perceptron
+warning,fault_classification,QueueOverflow,0.8837209302325582,0.76,0.8172043010752689,Multilayer Perceptron
+warning,fault_classification,RateAdaptation,0.7272727272727273,0.7692307692307693,0.7476635514018691,Multilayer Perceptron
+warning,fault_classification,TrafficOverload,0.625,0.6976744186046512,0.6593406593406593,Multilayer Perceptron
+warning,fault_classification,overall,0.8304289224819276,0.8095522439927155,0.8110660858577088,Multilayer Perceptron
+warning,fault_localization,overall,0.7212641280419296,0.6733792567594716,0.6882274398836183,Multilayer Perceptron
+iperf,fault_diagnosis,overall,0.8858447488584474,0.5542857142857143,0.6818980667838312,Random Forest
+iperf,fault_classification,AppCrash,0.8333333333333334,0.18518518518518517,0.303030303030303,Random Forest
+iperf,fault_classification,AppSlowdown,1.0,0.013333333333333334,0.02631578947368421,Random Forest
+iperf,fault_classification,BeaconLoss,0.5333333333333333,0.6153846153846154,0.5714285714285715,Random Forest
+iperf,fault_classification,BufferBloat,1.0,0.061224489795918366,0.11538461538461538,Random Forest
+iperf,fault_classification,HiddenNode,0.8947368421052632,0.4533333333333333,0.6017699115044247,Random Forest
+iperf,fault_classification,NodeCrash,0.2391304347826087,0.16666666666666666,0.1964285714285714,Random Forest
+iperf,fault_classification,PoorLinkQuality,0.7777777777777778,0.5283018867924528,0.6292134831460674,Random Forest
+iperf,fault_classification,ProbeFailure,0.14285714285714285,0.4262295081967213,0.21399176954732507,Random Forest
+iperf,fault_classification,QueueOverflow,0.6712328767123288,0.98,0.7967479674796748,Random Forest
+iperf,fault_classification,RateAdaptation,0.25301204819277107,0.8076923076923077,0.38532110091743116,Random Forest
+iperf,fault_classification,TrafficOverload,0.974025974025974,0.872093023255814,0.9202453987730062,Random Forest
+iperf,fault_classification,overall,0.6654036148291393,0.46449494087603166,0.4327161347376068,Random Forest
+iperf,fault_localization,overall,0.3721367247946576,0.37908702577929254,0.3270715057786826,Random Forest
+tcpdump,fault_diagnosis,overall,0.9030612244897959,0.7585714285714286,0.8245341614906831,Random Forest
+tcpdump,fault_classification,AppCrash,0.828125,0.654320987654321,0.7310344827586207,Random Forest
+tcpdump,fault_classification,AppSlowdown,0.5370370370370371,0.38666666666666666,0.44961240310077527,Random Forest
+tcpdump,fault_classification,BeaconLoss,0.9487179487179487,0.7115384615384616,0.8131868131868132,Random Forest
+tcpdump,fault_classification,BufferBloat,0.3333333333333333,0.3877551020408163,0.3584905660377358,Random Forest
+tcpdump,fault_classification,HiddenNode,0.872093023255814,1.0,0.9316770186335404,Random Forest
+tcpdump,fault_classification,NodeCrash,0.6438356164383562,0.7121212121212122,0.6762589928057554,Random Forest
+tcpdump,fault_classification,PoorLinkQuality,0.6071428571428571,0.32075471698113206,0.41975308641975306,Random Forest
+tcpdump,fault_classification,ProbeFailure,0.62,0.5081967213114754,0.5585585585585586,Random Forest
+tcpdump,fault_classification,QueueOverflow,0.34285714285714286,0.24,0.2823529411764706,Random Forest
+tcpdump,fault_classification,RateAdaptation,0.3709677419354839,0.8846153846153846,0.5227272727272727,Random Forest
+tcpdump,fault_classification,TrafficOverload,0.9111111111111111,0.9534883720930233,0.9318181818181819,Random Forest
+tcpdump,fault_classification,overall,0.6377473465299167,0.6144961477293176,0.606860937929407,Random Forest
+tcpdump,fault_localization,overall,0.46855782490527265,0.49002526643626887,0.4569154118621211,Random Forest
+warning,fault_diagnosis,overall,0.9506726457399103,0.6057142857142858,0.7399650959860384,Random Forest
+warning,fault_classification,AppCrash,0.9577464788732394,0.8395061728395061,0.8947368421052632,Random Forest
+warning,fault_classification,AppSlowdown,0.9310344827586207,0.36,0.5192307692307692,Random Forest
+warning,fault_classification,BeaconLoss,0.7627118644067796,0.8653846153846154,0.8108108108108109,Random Forest
+warning,fault_classification,BufferBloat,0.14814814814814814,0.08163265306122448,0.10526315789473684,Random Forest
+warning,fault_classification,HiddenNode,0.9090909090909091,0.8,0.8510638297872342,Random Forest
+warning,fault_classification,NodeCrash,1.0,0.7424242424242424,0.8521739130434782,Random Forest
+warning,fault_classification,PoorLinkQuality,0.9423076923076923,0.9245283018867925,0.9333333333333333,Random Forest
+warning,fault_classification,ProbeFailure,0.9019607843137255,0.7540983606557377,0.8214285714285715,Random Forest
+warning,fault_classification,QueueOverflow,0.6615384615384615,0.86,0.7478260869565216,Random Forest
+warning,fault_classification,RateAdaptation,0.3577981651376147,0.75,0.48447204968944096,Random Forest
+warning,fault_classification,TrafficOverload,0.39344262295081966,0.5581395348837209,0.4615384615384615,Random Forest
+warning,fault_classification,overall,0.7241617826841829,0.6850648982850763,0.6801707114380565,Random Forest
+warning,fault_localization,overall,0.6269703301309948,0.6462345318948182,0.6063827817389977,Random Forest
+iperf,fault_diagnosis,overall,0.9049881235154394,0.5442857142857143,0.6797502230151651,Support Vector Machine
+iperf,fault_classification,AppCrash,0.7142857142857143,0.12345679012345678,0.21052631578947367,Support Vector Machine
+iperf,fault_classification,AppSlowdown,0.2318840579710145,0.21333333333333335,0.22222222222222224,Support Vector Machine
+iperf,fault_classification,BeaconLoss,0.3103448275862069,0.17307692307692307,0.2222222222222222,Support Vector Machine
+iperf,fault_classification,BufferBloat,0.15254237288135594,0.1836734693877551,0.16666666666666669,Support Vector Machine
+iperf,fault_classification,HiddenNode,0.8970588235294118,0.8133333333333334,0.8531468531468531,Support Vector Machine
+iperf,fault_classification,NodeCrash,0.22413793103448276,0.19696969696969696,0.20967741935483872,Support Vector Machine
+iperf,fault_classification,PoorLinkQuality,0.782608695652174,0.33962264150943394,0.47368421052631576,Support Vector Machine
+iperf,fault_classification,ProbeFailure,0.19658119658119658,0.3770491803278688,0.2584269662921348,Support Vector Machine
+iperf,fault_classification,QueueOverflow,0.8666666666666667,0.52,0.65,Support Vector Machine
+iperf,fault_classification,RateAdaptation,0.256,0.6153846153846154,0.3615819209039548,Support Vector Machine
+iperf,fault_classification,TrafficOverload,0.7685185185185185,0.9651162790697675,0.8556701030927835,Support Vector Machine
+iperf,fault_classification,overall,0.49096625497334023,0.4110014784105622,0.40762044547431503,Support Vector Machine
+iperf,fault_localization,overall,0.3298603022127776,0.3474897325911236,0.30364907962426013,Support Vector Machine
+tcpdump,fault_diagnosis,overall,0.9467680608365019,0.7114285714285714,0.8123980424143555,Support Vector Machine
+tcpdump,fault_classification,AppCrash,0.7457627118644068,0.5432098765432098,0.6285714285714286,Support Vector Machine
+tcpdump,fault_classification,AppSlowdown,0.5675675675675675,0.56,0.563758389261745,Support Vector Machine
+tcpdump,fault_classification,BeaconLoss,0.9111111111111111,0.7884615384615384,0.845360824742268,Support Vector Machine
+tcpdump,fault_classification,BufferBloat,0.3148148148148148,0.3469387755102041,0.33009708737864074,Support Vector Machine
+tcpdump,fault_classification,HiddenNode,0.9342105263157895,0.9466666666666667,0.9403973509933775,Support Vector Machine
+tcpdump,fault_classification,NodeCrash,0.7619047619047619,0.7272727272727273,0.7441860465116279,Support Vector Machine
+tcpdump,fault_classification,PoorLinkQuality,0.6153846153846154,0.3018867924528302,0.4050632911392405,Support Vector Machine
+tcpdump,fault_classification,ProbeFailure,0.7586206896551724,0.7213114754098361,0.7394957983193277,Support Vector Machine
+tcpdump,fault_classification,QueueOverflow,0.39285714285714285,0.22,0.28205128205128205,Support Vector Machine
+tcpdump,fault_classification,RateAdaptation,0.3333333333333333,0.7884615384615384,0.46857142857142847,Support Vector Machine
+tcpdump,fault_classification,TrafficOverload,0.8617021276595744,0.9418604651162791,0.8999999999999999,Support Vector Machine
+tcpdump,fault_classification,overall,0.6542972184062082,0.6260063505358936,0.6225048115945788,Support Vector Machine
+tcpdump,fault_localization,overall,0.4451587183602528,0.47529717463221643,0.44676675912892966,Support Vector Machine
+warning,fault_diagnosis,overall,0.9825581395348837,0.7242857142857143,0.8338815789473685,Support Vector Machine
+warning,fault_classification,AppCrash,0.9615384615384616,0.9259259259259259,0.9433962264150944,Support Vector Machine
+warning,fault_classification,AppSlowdown,0.9523809523809523,0.5333333333333333,0.6837606837606837,Support Vector Machine
+warning,fault_classification,BeaconLoss,0.723404255319149,0.6538461538461539,0.6868686868686869,Support Vector Machine
+warning,fault_classification,BufferBloat,0.41935483870967744,0.5306122448979592,0.46846846846846857,Support Vector Machine
+warning,fault_classification,HiddenNode,0.9036144578313253,1.0,0.9493670886075949,Support Vector Machine
+warning,fault_classification,NodeCrash,0.9838709677419355,0.9242424242424242,0.9531249999999999,Support Vector Machine
+warning,fault_classification,PoorLinkQuality,0.9433962264150944,0.9433962264150944,0.9433962264150944,Support Vector Machine
+warning,fault_classification,ProbeFailure,0.7391304347826086,0.8360655737704918,0.7846153846153846,Support Vector Machine
+warning,fault_classification,QueueOverflow,0.8333333333333334,0.6,0.6976744186046512,Support Vector Machine
+warning,fault_classification,RateAdaptation,0.582089552238806,0.75,0.6554621848739495,Support Vector Machine
+warning,fault_classification,TrafficOverload,0.6138613861386139,0.7209302325581395,0.6631016042780747,Support Vector Machine
+warning,fault_classification,overall,0.786906806039087,0.7653047377263202,0.7662941793552438,Support Vector Machine
+warning,fault_localization,overall,0.6277355343567592,0.6211549669160739,0.6202039768143803,Support Vector Machine
