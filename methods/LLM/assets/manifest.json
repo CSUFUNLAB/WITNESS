@@ -1,0 +1,115 @@
+{
+  "scope": "H2H fixed published split, four LLM families and three single modalities",
+  "ml_input_sha256": {
+    "train/iperf_dataset.pkl": "356779989f80734be15221062b1b00c1b8cc253f2f11e44cb71507d9b254fbd3",
+    "train/tcpdump_dataset.pkl": "e0aaadfc29b98567fef3e0ea0bd4d710cc7867a908212d63cfc5d6b1baba72a1",
+    "train/warning_dataset.pkl": "cc87c2c2793cc93c2f6e1f53df62670e1d2ade6a7fe6ab379cd6d7324655baa2",
+    "test/iperf_dataset.pkl": "66c24cdd7aba9b121c1fa0f20f3757fa0e5b7c7400b2b85577ccd25e175bd842",
+    "test/tcpdump_dataset.pkl": "2591c7f4733d18ba1ea1ba83021653f5f38be55f5c7f380b478978efa13d2f2c",
+    "test/warning_dataset.pkl": "a033a5a1321610381387b75629a0c05e63e84e57e54a353bf0515d3ae7990a69"
+  },
+  "numeric_cache": {
+    "gemini_iperf": {
+      "reasoning_calibration_samples": 245,
+      "reasoning_test_samples": 51,
+      "reasoning_excluded_invalid_rows": 0,
+      "student_fit_samples": 189,
+      "student_validation_samples": 55,
+      "paper_selected_student": "extra_trees"
+    },
+    "gemini_tcpdump": {
+      "reasoning_calibration_samples": 244,
+      "reasoning_test_samples": 52,
+      "reasoning_excluded_invalid_rows": 0,
+      "student_fit_samples": 186,
+      "student_validation_samples": 55,
+      "paper_selected_student": "extra_trees"
+    },
+    "gemini_warning": {
+      "reasoning_calibration_samples": 244,
+      "reasoning_test_samples": 52,
+      "reasoning_excluded_invalid_rows": 0,
+      "student_fit_samples": 189,
+      "student_validation_samples": 55,
+      "paper_selected_student": "knn"
+    },
+    "gpt_iperf": {
+      "reasoning_calibration_samples": 244,
+      "reasoning_test_samples": 52,
+      "reasoning_excluded_invalid_rows": 0,
+      "student_fit_samples": 187,
+      "student_validation_samples": 55,
+      "paper_selected_student": "extra_trees"
+    },
+    "gpt_tcpdump": {
+      "reasoning_calibration_samples": 244,
+      "reasoning_test_samples": 52,
+      "reasoning_excluded_invalid_rows": 0,
+      "student_fit_samples": 180,
+      "student_validation_samples": 52,
+      "paper_selected_student": "extra_trees"
+    },
+    "gpt_warning": {
+      "reasoning_calibration_samples": 244,
+      "reasoning_test_samples": 52,
+      "reasoning_excluded_invalid_rows": 0,
+      "student_fit_samples": 181,
+      "student_validation_samples": 55,
+      "paper_selected_student": "knn"
+    },
+    "llama_iperf": {
+      "reasoning_calibration_samples": 244,
+      "reasoning_test_samples": 52,
+      "reasoning_excluded_invalid_rows": 0,
+      "student_fit_samples": 189,
+      "student_validation_samples": 55,
+      "paper_selected_student": "extra_trees"
+    },
+    "llama_tcpdump": {
+      "reasoning_calibration_samples": 302,
+      "reasoning_test_samples": 79,
+      "reasoning_excluded_invalid_rows": 0,
+      "student_fit_samples": 189,
+      "student_validation_samples": 55,
+      "paper_selected_student": "extra_trees"
+    },
+    "llama_warning": {
+      "reasoning_calibration_samples": 245,
+      "reasoning_test_samples": 51,
+      "reasoning_excluded_invalid_rows": 0,
+      "student_fit_samples": 189,
+      "student_validation_samples": 55,
+      "paper_selected_student": "extra_trees"
+    },
+    "qwen_iperf": {
+      "reasoning_calibration_samples": 244,
+      "reasoning_test_samples": 52,
+      "reasoning_excluded_invalid_rows": 0,
+      "student_fit_samples": 189,
+      "student_validation_samples": 55,
+      "paper_selected_student": "extra_trees"
+    },
+    "qwen_tcpdump": {
+      "reasoning_calibration_samples": 244,
+      "reasoning_test_samples": 52,
+      "reasoning_excluded_invalid_rows": 0,
+      "student_fit_samples": 189,
+      "student_validation_samples": 55,
+      "paper_selected_student": "extra_trees"
+    },
+    "qwen_warning": {
+      "reasoning_calibration_samples": 244,
+      "reasoning_test_samples": 52,
+      "reasoning_excluded_invalid_rows": 0,
+      "student_fit_samples": 189,
+      "student_validation_samples": 55,
+      "paper_selected_student": "random_forest"
+    }
+  },
+  "assets_sha256": {
+    "h2h_layout.npz": "8f08e57fc094851345d23d677bd6ebdb3d48b36e0f9498debf3b072f72179ff6",
+    "h2h_reasoning_scores.npz": "5feaccad3501a8398016236322f4ce073776954821554f0ce6ae7d422276f52f",
+    "h2h_reference_weights.npz": "956de2e0014d8c586dce9ec85a30ed7b49e1fa317626d6ad0a27540b78823873",
+    "h2h_teacher_scores.npz": "e2580847c2c870fa27e9d579b98d4c54a7dfc6d65b9fd8686f3fe9b8a6751a0f"
+  }
+}

@@ -1,8 +1,16 @@
+import argparse
 from pathlib import Path
 
 import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
+
+if not __package__:
+    import sys
+
+    sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
+
+from witness_data import baseline_output_dir
 
 DATASETS = ["iperf", "tcpdump", "warning", "fusion_iperf_tcpdump", "fusion_all"]
 TASKS = ["fault_diagnosis", "fault_classification", "fault_localization"]
@@ -17,9 +25,8 @@ METRIC_DISPLAY = {
     "recall": "Recall",
     "f1": "F1",
 }
-SCRIPT_DIR = Path(__file__).resolve().parent
-CSV_DIR = SCRIPT_DIR / "csv"
-PNG_DIR = SCRIPT_DIR / "png"
+CSV_DIR = baseline_output_dir("TS") / "csv"
+PNG_DIR = CSV_DIR.with_name("png")
 FONT_SIZE = 9
 FONT_TICK = FONT_SIZE
 FONT_YTICK = FONT_SIZE
@@ -43,8 +50,8 @@ def ensure(condition, message):
 
 
 def ensure_output_dirs():
-    CSV_DIR.mkdir(exist_ok=True)
-    PNG_DIR.mkdir(exist_ok=True)
+    CSV_DIR.mkdir(parents=True, exist_ok=True)
+    PNG_DIR.mkdir(parents=True, exist_ok=True)
 
 
 def available_datasets(df):
@@ -444,6 +451,13 @@ def draw_classification_heatmaps(df_all):
 
 
 def main():
+    global CSV_DIR, PNG_DIR
+    parser = argparse.ArgumentParser(description="Plot the time-series baseline CSV results.")
+    parser.add_argument("--csv-dir", type=Path, default=CSV_DIR)
+    parser.add_argument("--png-dir", type=Path)
+    args = parser.parse_args()
+    CSV_DIR = args.csv_dir.resolve()
+    PNG_DIR = args.png_dir or CSV_DIR.with_name("png")
     ensure_output_dirs()
     df_all = load_all_results()
 

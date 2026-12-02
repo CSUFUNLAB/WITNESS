@@ -1,49 +1,21 @@
+"""Construct fixed-size sequences using statistics from the training partition."""
+
 import argparse
-import os
 import pickle
 from pathlib import Path
 
 import numpy as np
 import pandas as pd
 
+if not __package__:
+    import sys
 
-SCRIPT_DIR = Path(__file__).resolve().parent
-DATASET_ROOT = SCRIPT_DIR.parents[1]
-DEFAULT_DATASET = "h2h"
-DEFAULT_INPUT_FILE_NAME = "network_data_anonymized.pkl"
-DATA_TYPES = ["iperf", "tcpdump", "warning"]
+    sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 
-
-def dataset_root(dataset_name):
-    return DATASET_ROOT / dataset_name
-
-
-def parse_args():
-    parser = argparse.ArgumentParser()
-    parser.add_argument(
-        "--dataset",
-        default=DEFAULT_DATASET,
-        help="Dataset directory name under dataset/. Example: h2h or iot.",
-    )
-    parser.add_argument(
-        "--input-pkl",
-        type=Path,
-        default=None,
-        help=(
-            "Path to input network data pickle. Defaults to "
-            "dataset/<dataset>/network_data_anonymized.pkl."
-        ),
-    )
-    parser.add_argument(
-        "--save-dir",
-        type=Path,
-        default=None,
-        help=(
-            "Directory for generated TS numpy files. Defaults to "
-            "dataset/<dataset>/preprocess_data/TS."
-        ),
-    )
-    return parser.parse_args()
+from witness_data import (
+    DATA, MODALITIES as DATA_TYPES, OUTPUTS, PARTITIONS, SCENARIOS, processed_dir,
+    read_pickle, resolve_fault_type, row_positions, split_labels,
+)
 
 
 def get_aligned_data(df_dict, target_len, col_names):
@@ -72,34 +44,22 @@ def get_aligned_data(df_dict, target_len, col_names):
 def scan_specs(samples):
     col_specs = {dt: set() for dt in DATA_TYPES}
     length_stats = {dt: [] for dt in DATA_TYPES}
-    fault_type_names = []
-    node_id_names = []
-    first_sample = True
-
-    for _, s_val in samples.items():
-        for _, f_data in s_val.items():
-            lbl_df = f_data["fault_label"]
-            if first_sample:
-                fault_type_names = lbl_df.index.tolist()
-                node_id_names = [str(c) for c in lbl_df.columns.tolist()]
-                first_sample = False
-
-            for _, node_feats in f_data["data"].items():
-                for dt in DATA_TYPES:
-                    df_dict = node_feats.get(dt, {})
-                    rows = sum(len(df) for df in df_dict.values() if isinstance(df, pd.DataFrame))
-                    length_stats[dt].append(rows)
-                    for df in df_dict.values():
-                        if isinstance(df, pd.DataFrame):
-                            col_specs[dt].update(df.select_dtypes(include=[np.number]).columns.tolist())
-
-    target_specs = {dt: sorted(col_specs[dt]) for dt in DATA_TYPES}
-    target_lens = {
-        dt: max(1, int(np.mean(length_stats[dt]))) if length_stats[dt] else 10
+    for sample in samples:
+        for node_feats in sample["data"].values():
+            for dt in DATA_TYPES:
+                df_dict = node_feats.get(dt, {})
+                rows = sum(len(df) for df in df_dict.values() if isinstance(df, pd.DataFrame))
+                length_stats[dt].append(rows)
+                for df in df_dict.values():
+                    if isinstance(df, pd.DataFrame):
+                        col_specs[dt].update(df.select_dtypes(include=[np.number]).columns)
+    specs = {dt: sorted(col_specs[dt]) for dt in DATA_TYPES}
+    lengths = {
+        dt: max(1, int(np.mean(length_stats[dt]))) if length_stats[dt] else 1
         for dt in DATA_TYPES
     }
-    target_lens["warning"] = 10
-    return target_specs, target_lens, fault_type_names, node_id_names
+    lengths["warning"] = 10
+    return specs, lengths
 
 
 def extract_single_labels(lbl_df):
@@ -133,86 +93,90 @@ def get_node_features(node_dict, node_id):
     return {}
 
 
-def build_sequences(samples, target_specs, target_lens, node_id_names):
-    concatenated_features = {dt: [] for dt in DATA_TYPES}
-    label_types = []
-    label_nodes = []
-
-    for _, s_val in samples.items():
-        for _, f_data in s_val.items():
-            fault_type_id, fault_node_id = extract_labels(f_data)
-            label_types.append(fault_type_id)
-            label_nodes.append(fault_node_id)
-
-            for dt in DATA_TYPES:
-                node_sequences = []
-                node_dict = f_data["data"]
-                for node_id in node_id_names:
-                    node_dt = get_node_features(node_dict, node_id).get(dt, {})
-                    node_seq = get_aligned_data(node_dt, target_lens[dt], target_specs[dt])
-                    node_sequences.append(node_seq)
-
-                sample_seq = np.concatenate(node_sequences, axis=1)
-                concatenated_features[dt].append(sample_seq.astype(np.float32))
-
-    return concatenated_features, np.array(label_types, dtype=np.int64), np.array(label_nodes, dtype=np.int64)
-
-
-def save_outputs(features, y_type, y_node, fault_type_names, node_id_names, target_specs, target_lens, save_dir):
-    os.makedirs(save_dir, exist_ok=True)
-
-    for dt in DATA_TYPES:
-        np.save(os.path.join(save_dir, f"concat_{dt}_x.npy"), np.array(features[dt], dtype=np.float32))
-
-    np.save(os.path.join(save_dir, "y_type.npy"), y_type)
-    np.save(os.path.join(save_dir, "y_node.npy"), y_node)
-
-    with open(os.path.join(save_dir, "label_names.pkl"), "wb") as f:
-        pickle.dump(
-            {
-                "fault_types": fault_type_names,
-                "node_names": ["None"] + node_id_names,
-                "sequence_meta": {
-                    dt: {
-                        "target_len": target_lens[dt],
-                        "feature_names": target_specs[dt],
-                        "per_node_feature_dim": len(target_specs[dt]),
-                        "node_count": len(node_id_names),
-                        "input_dim": len(target_specs[dt]) * len(node_id_names),
-                    }
-                    for dt in DATA_TYPES
-                },
-            },
-            f,
+def write_sequences(samples, specs, lengths, node_names, save_dir):
+    for modality in DATA_TYPES:
+        columns = specs[modality]
+        length = lengths[modality]
+        shape = (len(samples), length, len(columns) * len(node_names))
+        if shape[2] == 0:
+            raise ValueError(f"No training feature columns for {modality}.")
+        array = np.lib.format.open_memmap(
+            save_dir / f"concat_{modality}_x.npy", mode="w+", dtype=np.float32, shape=shape,
         )
+        for i, sample in enumerate(samples):
+            array[i] = np.concatenate([
+                get_aligned_data(get_node_features(sample["data"], node).get(modality, {}), length, columns)
+                for node in node_names
+            ], axis=1)
+        array.flush()
+        print(f"{modality}: {shape}", flush=True)
 
 
 def main():
-    args = parse_args()
-    base_dataset_dir = dataset_root(args.dataset)
-    input_file = args.input_pkl or base_dataset_dir / DEFAULT_INPUT_FILE_NAME
-    save_dir = args.save_dir or base_dataset_dir / "preprocess_data" / "TS"
-    input_file = input_file.resolve()
-
-    with open(input_file, "rb") as f:
-        raw_data = pickle.load(f)
-
-    samples = raw_data["data"]
-    target_specs, target_lens, fault_type_names, node_id_names = scan_specs(samples)
-    features, y_type, y_node = build_sequences(samples, target_specs, target_lens, node_id_names)
-    save_outputs(features, y_type, y_node, fault_type_names, node_id_names, target_specs, target_lens, save_dir)
-
-    print(f"Concatenation preprocess finished. input={input_file}")
-    print(f"output={save_dir}")
-    for dt in DATA_TYPES:
-        print(
-            dt,
-            np.array(features[dt]).shape,
-            "target_len=",
-            target_lens[dt],
-            "input_dim=",
-            len(target_specs[dt]) * len(node_id_names),
-        )
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--dataset", choices=SCENARIOS, default="h2h")
+    parser.add_argument("--input-pkl", type=Path)
+    parser.add_argument("--split-dir", type=Path)
+    parser.add_argument("--save-dir", type=Path)
+    args = parser.parse_args()
+    source = args.input_pkl or DATA / args.dataset / "network_data_anonymized.pkl"
+    split_dir = args.split_dir or processed_dir(args.dataset, "ML")
+    save_dir = args.save_dir or OUTPUTS / "preprocessing" / args.dataset / "TS"
+    if save_dir.exists() and any(save_dir.iterdir()):
+        raise FileExistsError(f"{save_dir} is not empty. Choose a fresh --save-dir.")
+    fixed = split_labels(split_dir)
+    entries = read_pickle(source)["data"]
+    entries = [
+        (f"data_{group}_index_{index}", sample)
+        for group, group_samples in entries.items()
+        for index, sample in group_samples.items()
+    ]
+    if not entries:
+        raise ValueError(f"No samples in {source}.")
+    names, samples = zip(*entries)
+    if set(names) != (set(fixed["train"][0]) | set(fixed["test"][0])):
+        raise ValueError("The input pickle and the fixed split contain different sample IDs.")
+    rows = {part: row_positions(names, fixed[part][0]) for part in PARTITIONS}
+    labels = samples[0]["fault_label"]
+    fault_types = labels.index.to_list()
+    node_names = [str(name) for name in labels.columns]
+    sample_types, sample_nodes = [], []
+    for name, sample in zip(names, samples):
+        type_index, ordinal = extract_labels(sample)
+        fault_type = sample["fault_label"].index[type_index]
+        sample_types.append(resolve_fault_type(name, fault_type, ordinal))
+        sample_nodes.append(ordinal)
+    fault_types.extend(sorted(set(sample_types) - set(fault_types)))
+    type_to_id = {fault: i for i, fault in enumerate(fault_types)}
+    y_type = np.asarray([type_to_id[fault] for fault in sample_types], dtype=np.int64)
+    y_node = np.asarray(sample_nodes, dtype=np.int64)
+    for part in PARTITIONS:
+        _, types, nodes = fixed[part]
+        if not (np.array_equal(np.asarray(fault_types)[y_type[rows[part]]], types)
+                and np.array_equal(y_node[rows[part]], nodes)):
+            raise ValueError(f"Sequence labels disagree with the ML {part} partition.")
+    specs, lengths = scan_specs(samples[i] for i in rows["train"])
+    save_dir.mkdir(parents=True, exist_ok=True)
+    write_sequences(samples, specs, lengths, node_names, save_dir)
+    np.save(save_dir / "y_type.npy", y_type)
+    np.save(save_dir / "y_node.npy", y_node)
+    metadata = {
+        "fault_types": fault_types,
+        "node_names": ["None"] + node_names,
+        "sample_names": list(names),
+        "train_indices": rows["train"].tolist(),
+        "sequence_meta": {
+            dt: {
+                "target_len": lengths[dt], "feature_names": specs[dt],
+                "per_node_feature_dim": len(specs[dt]), "node_count": len(node_names),
+                "input_dim": len(specs[dt]) * len(node_names),
+            }
+            for dt in DATA_TYPES
+        },
+    }
+    with (save_dir / "label_names.pkl").open("xb") as stream:
+        pickle.dump(metadata, stream)
+    print(f"Sequence concatenation saved to {save_dir}")
 
 
 if __name__ == "__main__":

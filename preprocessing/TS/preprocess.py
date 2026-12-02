@@ -5,20 +5,19 @@ from pathlib import Path
 
 
 SCRIPT_DIR = Path(__file__).resolve().parent
-DATASET_ROOT = SCRIPT_DIR.parents[1]
-DEFAULT_DATASET = "h2h"
-DEFAULT_INPUT_FILE_NAME = "network_data_anonymized.pkl"
 
+if not __package__:
+    sys.path.insert(0, str(SCRIPT_DIR.parents[1]))
 
-def dataset_root(dataset_name):
-    return DATASET_ROOT / dataset_name
+from witness_data import DATA, OUTPUTS, SCENARIOS, processed_dir
 
 
 def parse_args():
     parser = argparse.ArgumentParser()
     parser.add_argument(
         "--dataset",
-        default=DEFAULT_DATASET,
+        choices=SCENARIOS,
+        default="h2h",
         help="Dataset directory name under dataset/. Example: h2h or iot.",
     )
     parser.add_argument(
@@ -31,12 +30,17 @@ def parse_args():
         ),
     )
     parser.add_argument(
+        "--split-dir",
+        type=Path,
+        help="ML directory with the fixed train/ and test/ membership.",
+    )
+    parser.add_argument(
         "--save-dir",
         type=Path,
         default=None,
         help=(
             "Directory for generated TS numpy files. Defaults to "
-            "dataset/<dataset>/preprocess_data/TS."
+            "methods/outputs/preprocessing/<dataset>/TS."
         ),
     )
     return parser.parse_args()
@@ -44,29 +48,33 @@ def parse_args():
 
 def main():
     args = parse_args()
-    base_dataset_dir = dataset_root(args.dataset)
-    input_pkl = args.input_pkl or base_dataset_dir / DEFAULT_INPUT_FILE_NAME
-    save_dir = args.save_dir or base_dataset_dir / "preprocess_data" / "TS"
+    input_pkl = (args.input_pkl or DATA / args.dataset / "network_data_anonymized.pkl").resolve()
+    split_dir = (args.split_dir or processed_dir(args.dataset, "ML")).resolve()
+    save_dir = (args.save_dir or OUTPUTS / "preprocessing" / args.dataset / "TS").resolve()
+    if save_dir.exists() and any(save_dir.iterdir()):
+        raise FileExistsError(f"{save_dir} is not empty. Choose a fresh --save-dir.")
 
     print("Step 1/2: concatenating temporal sequences ...")
     concat_cmd = [
         sys.executable,
-        "preprocess_concat.py",
+        str(SCRIPT_DIR / "preprocess_concat.py"),
         "--input-pkl",
         str(input_pkl),
+        "--split-dir",
+        str(split_dir),
         "--save-dir",
         str(save_dir),
     ]
-    subprocess.run(concat_cmd, cwd=SCRIPT_DIR, check=True)
+    subprocess.run(concat_cmd, check=True)
 
     print("Step 2/2: cleaning and normalizing concatenated sequences ...")
     finalize_cmd = [
         sys.executable,
-        "preprocess_finalize.py",
+        str(SCRIPT_DIR / "preprocess_finalize.py"),
         "--save-dir",
         str(save_dir),
     ]
-    subprocess.run(finalize_cmd, cwd=SCRIPT_DIR, check=True)
+    subprocess.run(finalize_cmd, check=True)
 
     print(f"TS preprocess pipeline finished. output={save_dir}")
 

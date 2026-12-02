@@ -1,8 +1,16 @@
+import argparse
 from pathlib import Path
 
 import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
+
+if not __package__:
+    import sys
+
+    sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
+
+from witness_data import baseline_output_dir
 
 DATASETS = [
     "iperf",
@@ -46,9 +54,9 @@ METRIC_DISPLAY = {
     "f1": "F1",
 }
 SCRIPT_DIR = Path(__file__).resolve().parent
-CSV_DIR = SCRIPT_DIR / "csv"
+CSV_DIR = baseline_output_dir("NORMAL") / "csv"
 CSV_SINGLE_DIR = SCRIPT_DIR / "csv_single"
-PNG_DIR = SCRIPT_DIR / "png"
+PNG_DIR = CSV_DIR.with_name("png")
 GLOBAL_FONT_SIZE = 12
 FONT_SIZE = GLOBAL_FONT_SIZE
 FONT_TICK = FONT_SIZE
@@ -95,8 +103,8 @@ def ensure(condition, message):
 
 
 def ensure_output_dirs():
-    CSV_DIR.mkdir(exist_ok=True)
-    PNG_DIR.mkdir(exist_ok=True)
+    CSV_DIR.mkdir(parents=True, exist_ok=True)
+    PNG_DIR.mkdir(parents=True, exist_ok=True)
 
 
 def available_datasets(df):
@@ -655,7 +663,10 @@ def load_available_long_results(df_all):
     frames = []
     if not df_all.empty:
         frames.append(df_all)
-    for csv_dir in [CSV_DIR, CSV_SINGLE_DIR, SCRIPT_DIR / "csv_fusion"]:
+    directories = [CSV_DIR]
+    if CSV_DIR == SCRIPT_DIR / "csv":
+        directories += [CSV_SINGLE_DIR, SCRIPT_DIR / "csv_fusion"]
+    for csv_dir in directories:
         path = csv_dir / "baseline_results_long.csv"
         if path.exists():
             frames.append(pd.read_csv(path))
@@ -671,6 +682,13 @@ def load_available_long_results(df_all):
 
 
 def main():
+    global CSV_DIR, PNG_DIR
+    parser = argparse.ArgumentParser(description="Plot the conventional baseline CSV results.")
+    parser.add_argument("--csv-dir", type=Path, default=CSV_DIR)
+    parser.add_argument("--png-dir", type=Path)
+    args = parser.parse_args()
+    CSV_DIR = args.csv_dir.resolve()
+    PNG_DIR = args.png_dir or CSV_DIR.with_name("png")
     ensure_output_dirs()
     df_all = load_all_results()
 

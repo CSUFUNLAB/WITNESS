@@ -1,21 +1,21 @@
+"""Fit per-column sequence min/max on train rows and transform both partitions."""
+
 import argparse
-import os
 import pickle
 from dataclasses import dataclass, fields
 from pathlib import Path
 
 import numpy as np
 
+if not __package__:
+    import sys
 
-SCRIPT_DIR = Path(__file__).resolve().parent
-DATASET_ROOT = SCRIPT_DIR.parents[1]
-DEFAULT_DATASET = "h2h"
-DATA_TYPES = ["iperf", "tcpdump", "warning"]
+    sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
+
+from witness_data import MODALITIES, OUTPUTS, SCENARIOS, read_pickle
+
 CLIP_VALUE = 1e6
-
-
-def dataset_root(dataset_name):
-    return DATASET_ROOT / dataset_name
+BLOCK_ROWS = 32
 
 
 @dataclass
@@ -78,145 +78,86 @@ class TcpdumpMetricSelector:
         return [self.NAME_MAP[item.name] for item in fields(self) if getattr(self, item.name)]
 
 
-def parse_args():
-    parser = argparse.ArgumentParser()
-    parser.add_argument(
-        "--dataset",
-        default=DEFAULT_DATASET,
-        help="Dataset directory name under dataset/. Example: h2h or iot.",
-    )
-    parser.add_argument(
-        "--save-dir",
-        type=Path,
-        default=None,
-        help=(
-            "Directory containing concat numpy files and label_names.pkl. "
-            "Defaults to dataset/<dataset>/preprocess_data/TS."
-        ),
-    )
-    parser.add_argument(
-        "--keep-all-tcpdump-metrics",
-        action="store_true",
-        help="Do not filter tcpdump dimensions during finalization.",
-    )
-    return parser.parse_args()
-
-
-def clean_array(X):
-    X = np.nan_to_num(X, nan=0.0, posinf=CLIP_VALUE, neginf=-CLIP_VALUE)
-    X = np.clip(X, -CLIP_VALUE, CLIP_VALUE)
-    return X.astype(np.float32)
-
-
-def normalize_array(X):
-    feat_min = X.min(axis=(0, 1))
-    feat_max = X.max(axis=(0, 1))
-    denom = feat_max - feat_min
-    denom[denom == 0] = 1.0
-    X_norm = (X - feat_min) / denom
-    return X_norm.astype(np.float32), feat_min.astype(np.float32), feat_max.astype(np.float32)
-
-
-def load_label_names(save_dir):
-    label_path = os.path.join(save_dir, "label_names.pkl")
-    if not os.path.exists(label_path):
-        return {}
-
-    with open(label_path, "rb") as f:
-        return pickle.load(f)
-
-
-def save_label_names(save_dir, label_names):
-    with open(os.path.join(save_dir, "label_names.pkl"), "wb") as f:
-        pickle.dump(label_names, f)
-
-
-def select_tcpdump_metrics(X, label_names):
-    sequence_meta = label_names.get("sequence_meta", {})
-    tcpdump_meta = sequence_meta.get("tcpdump", {})
-    feature_names = tcpdump_meta.get("feature_names")
-    node_count = int(tcpdump_meta.get("node_count", 0))
-
-    if not feature_names or node_count <= 0:
-        raise ValueError(
-            "Missing tcpdump feature metadata in label_names.pkl. "
-            "Please rerun preprocess_concat.py before preprocess_finalize.py."
-        )
-
-    selector = TcpdumpMetricSelector()
-    selected_features = selector.selected_feature_names()
-    missing = [name for name in selected_features if name not in feature_names]
+def columns_for(modality, array, metadata, keep_all_tcpdump):
+    names = metadata["feature_names"]
+    count = metadata["node_count"]
+    if array.shape[2] != len(names) * count:
+        raise ValueError(f"{modality}: sequence width does not agree with metadata.")
+    if modality != "tcpdump" or keep_all_tcpdump:
+        return np.arange(array.shape[2])
+    selected = TcpdumpMetricSelector().selected_feature_names()
+    missing = set(selected) - set(names)
     if missing:
-        raise ValueError(f"Selected tcpdump features are missing from concat data: {missing}")
+        raise ValueError(f"Selected trace fields are missing: {sorted(missing)}")
+    indices = np.asarray([names.index(name) for name in selected])
+    metadata.update(
+        full_feature_names=names, feature_names=selected, selected_feature_names=selected,
+        selected_feature_indices=indices.tolist(), per_node_feature_dim=len(selected),
+        input_dim=len(selected) * count,
+    )
+    return np.concatenate([indices + node * len(names) for node in range(count)])
 
-    per_node_dim = len(feature_names)
-    expected_dim = per_node_dim * node_count
-    if X.shape[2] != expected_dim:
-        raise ValueError(
-            f"tcpdump input_dim mismatch: got {X.shape[2]}, "
-            f"expected {expected_dim} ({per_node_dim} features * {node_count} nodes)."
-        )
 
-    selected_per_node = [feature_names.index(name) for name in selected_features]
-    selected_columns = []
-    for node_idx in range(node_count):
-        offset = node_idx * per_node_dim
-        selected_columns.extend(offset + idx for idx in selected_per_node)
+def clean_block(block, columns):
+    result = np.take(block, columns, axis=2).astype(np.float32, copy=False)
+    np.nan_to_num(result, copy=False, nan=0.0, posinf=CLIP_VALUE, neginf=-CLIP_VALUE)
+    np.clip(result, -CLIP_VALUE, CLIP_VALUE, out=result)
+    return result
 
-    tcpdump_meta["full_feature_names"] = feature_names
-    tcpdump_meta["feature_names"] = selected_features
-    tcpdump_meta["selected_feature_names"] = selected_features
-    tcpdump_meta["selected_feature_indices"] = selected_per_node
-    tcpdump_meta["per_node_feature_dim"] = len(selected_features)
-    tcpdump_meta["input_dim"] = len(selected_features) * node_count
-    sequence_meta["tcpdump"] = tcpdump_meta
-    label_names["sequence_meta"] = sequence_meta
 
-    return X[:, :, selected_columns], selected_features
+def normalize_sequences(source, train_rows, columns, destination):
+    low = np.full(len(columns), np.inf, dtype=np.float32)
+    high = np.full(len(columns), -np.inf, dtype=np.float32)
+    for start in range(0, len(train_rows), BLOCK_ROWS):
+        block = clean_block(source[train_rows[start:start + BLOCK_ROWS]], columns)
+        np.minimum(low, block.min(axis=(0, 1)), out=low)
+        np.maximum(high, block.max(axis=(0, 1)), out=high)
+    scale = high - low
+    scale[scale == 0] = 1.0
+    shape = (*source.shape[:2], len(columns))
+    result = np.lib.format.open_memmap(destination, mode="w+", dtype=np.float32, shape=shape)
+    for start in range(0, len(source), BLOCK_ROWS):
+        block = clean_block(source[start:start + BLOCK_ROWS], columns)
+        result[start:start + len(block)] = (block - low) / scale
+    result.flush()
+    return {"feature_min": low, "feature_max": high, "shape": shape, "fit_partition": "train"}
 
 
 def main():
-    args = parse_args()
-    base_dataset_dir = dataset_root(args.dataset)
-    save_dir = args.save_dir or base_dataset_dir / "preprocess_data" / "TS"
-    label_names = load_label_names(save_dir)
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--dataset", choices=SCENARIOS, default="h2h")
+    parser.add_argument("--save-dir", type=Path)
+    parser.add_argument("--keep-all-tcpdump-metrics", action="store_true")
+    args = parser.parse_args()
+    folder = args.save_dir or OUTPUTS / "preprocessing" / args.dataset / "TS"
+    for modality in MODALITIES:
+        target = folder / f"{modality}_x.npy"
+        if target.exists():
+            raise FileExistsError(f"{target} already exists. Use a new preparation directory.")
+    metadata_path = folder / "label_names.pkl"
+    labels = read_pickle(metadata_path)
+    if "sample_names" not in labels or "train_indices" not in labels:
+        raise ValueError("This cache has no named training rows. Run preprocessing.TS.preprocess first.")
+    n_rows = len(labels["sample_names"])
+    train_rows = np.asarray(labels["train_indices"], dtype=np.int64)
+    if not len(train_rows) or len(np.unique(train_rows)) != len(train_rows):
+        raise ValueError("Training indices must be nonempty and unique.")
+    if train_rows.min() < 0 or train_rows.max() >= n_rows:
+        raise ValueError("Training indices are outside the sequence array.")
     stats = {}
-
-    for dt in DATA_TYPES:
-        concat_path = os.path.join(save_dir, f"concat_{dt}_x.npy")
-        if not os.path.exists(concat_path):
-            print(f"Skip {dt}: missing {concat_path}")
-            continue
-
-        X = np.load(concat_path)
-        X = clean_array(X)
-
-        if dt == "tcpdump" and not args.keep_all_tcpdump_metrics:
-            X, selected_features = select_tcpdump_metrics(X, label_names)
-            print(f"tcpdump selected metrics: {selected_features}")
-
-        X_norm, feat_min, feat_max = normalize_array(X)
-        np.save(os.path.join(save_dir, f"{dt}_x.npy"), X_norm)
-
-        stats[dt] = {
-            "feature_min": feat_min,
-            "feature_max": feat_max,
-            "shape": X_norm.shape,
-        }
-
-        print(f"{dt} normalized shape: {X_norm.shape}")
-        print(f"{dt} feature_min:")
-        print(feat_min)
-        print(f"{dt} feature_max:")
-        print(feat_max)
-
-    if label_names:
-        save_label_names(save_dir, label_names)
-
-    with open(os.path.join(save_dir, "normalization_stats.pkl"), "wb") as f:
-        pickle.dump(stats, f)
-
-    print("Finalize preprocess finished.")
+    for modality in MODALITIES:
+        source = np.load(folder / f"concat_{modality}_x.npy", mmap_mode="r", allow_pickle=False)
+        if source.ndim != 3 or len(source) != n_rows:
+            raise ValueError(f"{modality}: sequence rows do not agree with sample metadata.")
+        selected = columns_for(
+            modality, source, labels["sequence_meta"][modality], args.keep_all_tcpdump_metrics,
+        )
+        stats[modality] = normalize_sequences(source, train_rows, selected, folder / f"{modality}_x.npy")
+        print(f"{modality}: {stats[modality]['shape']}")
+    with metadata_path.open("wb") as stream:
+        pickle.dump(labels, stream)
+    with (folder / "normalization_stats.pkl").open("wb") as stream:
+        pickle.dump(stats, stream)
 
 
 if __name__ == "__main__":

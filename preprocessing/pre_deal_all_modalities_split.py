@@ -7,7 +7,13 @@ import numpy as np
 import pandas as pd
 
 SCRIPT_DIR = Path(__file__).resolve().parent
-DATASET_ROOT = SCRIPT_DIR.parent
+
+if not __package__:
+    import sys
+
+    sys.path.insert(0, str(SCRIPT_DIR.parent))
+
+from witness_data import DATA, OUTPUTS, SCENARIOS, resolve_fault_type, row_positions, split_labels
 
 try:
     from sklearn.model_selection import train_test_split as sklearn_train_test_split
@@ -15,7 +21,7 @@ except ModuleNotFoundError:
     sklearn_train_test_split = None
 
 
-DEFAULT_DATASET = "adhoc"
+DEFAULT_DATASET = "h2h"
 DEFAULT_INPUT_FILE_NAME = "network_data_anonymized.pkl"
 DEFAULT_PREPROCESS_SUBDIR = "ML"
 MODALITY_ORDER = ("iperf", "tcpdump", "warning")
@@ -159,7 +165,7 @@ class TcpdumpMetricSelector:
 
 
 def dataset_root(dataset_name):
-    return DATASET_ROOT / dataset_name
+    return DATA / dataset_name
 
 
 def extract_original_fault_nodes(node_data):
@@ -312,7 +318,6 @@ def init_dataset_state(feature_names):
     return {
         "feature_names": feature_names,
         "raw_samples": [],
-        "node_vectors": [],
     }
 
 
@@ -339,6 +344,14 @@ def build_raw_states(data_dict, node_ids):
                 "original_fault_nodes": extract_original_fault_nodes(node_data),
                 "fault_type": extract_fault_type_name(node_data),
             }
+            common_meta["fault_type"] = resolve_fault_type(
+                common_meta["sample_name"], common_meta["fault_type"], common_meta["fault_node_ordinal"],
+            )
+            if "node_mapping" in node_data:
+                mapping = node_data["node_mapping"]
+                common_meta["real_node_mask"] = [
+                    mapping.get(node_id, mapping.get(str(node_id))) is not None for node_id in node_ids
+                ]
 
             iperf_vectors = []
             tcpdump_vectors = []
@@ -357,10 +370,6 @@ def build_raw_states(data_dict, node_ids):
                 iperf_vectors.append(iperf_vec)
                 tcpdump_vectors.append(tcpdump_vec)
                 warning_vectors.append(warning_vec)
-
-                states["iperf"]["node_vectors"].append(iperf_vec)
-                states["tcpdump"]["node_vectors"].append(tcpdump_vec)
-                states["warning"]["node_vectors"].append(warning_vec)
 
             states["iperf"]["raw_samples"].append((iperf_vectors, common_meta))
             states["tcpdump"]["raw_samples"].append((tcpdump_vectors, common_meta))
@@ -390,20 +399,6 @@ def finalize_dataset(raw_samples, scale):
     return data_list, fault_node_list, original_fault_nodes_list, fault_type_list, sample_name_list
 
 
-def save_dataset(output_path, data, faut_node, original_fault_nodes, faut_type, feature_names, sample_name):
-    output_path.parent.mkdir(parents=True, exist_ok=True)
-    payload = {
-        "data": data,
-        "faut_type": faut_type,
-        "faut_node": faut_node,
-        "feature_names": feature_names,
-        "original_fault_nodes": original_fault_nodes,
-        "sample_name": sample_name,
-    }
-    with open(output_path, "wb") as f:
-        pickle.dump(payload, f)
-
-
 def validate_selected_features(selected_features, available_features):
     missing = [feature for feature in selected_features if feature not in available_features]
     if missing:
@@ -414,6 +409,7 @@ def parse_args():
     parser = argparse.ArgumentParser()
     parser.add_argument(
         "--dataset",
+        choices=SCENARIOS,
         default=DEFAULT_DATASET,
         help="Dataset directory name under dataset/. Example: iot or h2h.",
     )
@@ -439,8 +435,13 @@ def parse_args():
         default=None,
         help=(
             "Directory for preprocessed train/test pickle files. Defaults to "
-            "dataset/<dataset>/preprocess_data/ML."
+            "methods/outputs/preprocessing/<dataset>/ML."
         ),
+    )
+    parser.add_argument(
+        "--split-dir",
+        type=Path,
+        help="Reuse the sample IDs and ordering in an existing ML/train and ML/test split.",
     )
     parser.add_argument(
         "--split-task",
@@ -597,7 +598,7 @@ def build_full_payload(state, scale):
         state["raw_samples"],
         scale,
     )
-    return {
+    payload = {
         "data": data,
         "faut_type": fault_type,
         "faut_node": fault_node,
@@ -605,41 +606,45 @@ def build_full_payload(state, scale):
         "original_fault_nodes": original_fault_nodes,
         "sample_name": sample_name,
     }
+    if all("real_node_mask" in meta for _, meta in state["raw_samples"]):
+        payload["real_node_mask"] = [meta["real_node_mask"] for _, meta in state["raw_samples"]]
+    return payload
 
 
-def modality_scale(modality, state):
+def modality_scale(modality, state, train_indices):
+    training_nodes = [vec for i in train_indices for vec in state["raw_samples"][i][0]]
     if modality == "iperf":
         return fit_scale(
-            state["node_vectors"],
+            training_nodes,
             state["feature_names"],
             force_time_scale=True,
         )
 
-    scale = fit_scale(state["node_vectors"])
+    scale = fit_scale(training_nodes)
     if modality == "warning" and scale.size > 1:
         scale[1] = 300.0
     return scale
 
 
 def save_payload(output_path, payload):
-    save_dataset(
-        output_path,
-        payload["data"],
-        payload["faut_node"],
-        payload["original_fault_nodes"],
-        payload["faut_type"],
-        payload["feature_names"],
-        payload["sample_name"],
-    )
+    output_path.parent.mkdir(parents=True, exist_ok=True)
+    with output_path.open("xb") as stream:
+        pickle.dump(payload, stream, protocol=pickle.HIGHEST_PROTOCOL)
 
 
 def main():
     args = parse_args()
     base_dataset_dir = dataset_root(args.dataset)
     input_pkl = args.input_pkl or base_dataset_dir / DEFAULT_INPUT_FILE_NAME
-    output_dir = args.output_dir or base_dataset_dir / "preprocess_data" / DEFAULT_PREPROCESS_SUBDIR
+    output_dir = args.output_dir or OUTPUTS / "preprocessing" / args.dataset / DEFAULT_PREPROCESS_SUBDIR
     input_pkl = input_pkl.resolve()
     selected_modalities = set(args.modalities)
+
+    for modality in selected_modalities:
+        for part in ("train", "test"):
+            path = output_path(output_dir, modality, part)
+            if path.exists():
+                raise FileExistsError(f"{path} already exists. Choose a fresh --output-dir.")
 
     with open(input_pkl, "rb") as f:
         data_dict = pickle.load(f)
@@ -653,7 +658,22 @@ def main():
 
     states = build_raw_states(data_dict, node_ids)
     reference_modality = next(modality for modality in MODALITY_ORDER if modality in selected_modalities)
-    train_indices, test_indices = split_indices(states[reference_modality]["raw_samples"], args)
+    samples = states[reference_modality]["raw_samples"]
+    if args.split_dir:
+        fixed = split_labels(args.split_dir)
+        known = {meta["sample_name"] for _, meta in samples}
+        required = set(fixed["train"][0]) | set(fixed["test"][0])
+        if known != required:
+            raise ValueError("The input pickle and the fixed split contain different sample IDs.")
+        names = [meta["sample_name"] for _, meta in samples]
+        train_indices, test_indices = (row_positions(names, fixed[part][0]) for part in ("train", "test"))
+        for part, indices in (("train", train_indices), ("test", test_indices)):
+            _, types, nodes = fixed[part]
+            actual = [(samples[i][1]["fault_type"], samples[i][1]["fault_node_ordinal"]) for i in indices]
+            if actual != list(zip(types, nodes)):
+                raise ValueError(f"{part} labels in the input pickle disagree with the fixed split.")
+    else:
+        train_indices, test_indices = split_indices(samples, args)
 
     print(f"split task: {args.split_task}")
     print(f"train samples: {len(train_indices)}")
@@ -665,7 +685,7 @@ def main():
         if modality not in selected_modalities:
             continue
 
-        scale = modality_scale(modality, states[modality])
+        scale = modality_scale(modality, states[modality], train_indices)
         full_payload = build_full_payload(states[modality], scale)
 
         train_payload = subset_payload(full_payload, train_indices)

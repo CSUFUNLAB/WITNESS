@@ -1,40 +1,25 @@
 import argparse
-import pickle
+import random
 from pathlib import Path
 
 import numpy as np
 import pandas as pd
+import torch
 from sklearn.metrics import f1_score, precision_score, recall_score
 from sklearn.model_selection import train_test_split
 from sklearn.preprocessing import StandardScaler
 
-from models.knn import KNNModel
-from models.lr import LRModel
-from models.mlp import MLPModel
-from models.rf import RFModel
-from models.svn import SVMModel
+if not __package__:
+    import sys
 
-SCRIPT_DIR = Path(__file__).resolve().parent
-PREPROCESS_DATA_DIR = SCRIPT_DIR / "../../h2h/preprocess_data/ML"
-DATA_FILES = {
-    "iperf": {
-        "train": PREPROCESS_DATA_DIR / "train/iperf_dataset.pkl",
-        "test": PREPROCESS_DATA_DIR / "test/iperf_dataset.pkl",
-    },
-    "tcpdump": {
-        "train": PREPROCESS_DATA_DIR / "train/tcpdump_dataset.pkl",
-        "test": PREPROCESS_DATA_DIR / "test/tcpdump_dataset.pkl",
-    },
-    "warning": {
-        "train": PREPROCESS_DATA_DIR / "train/warning_dataset.pkl",
-        "test": PREPROCESS_DATA_DIR / "test/warning_dataset.pkl",
-    },
-    #"fusion_iperf_tcpdump": "fusion_iperf_tcpdump_train.pkl",
-    #"fusion_iperf_warning": "fusion_iperf_warning_train.pkl",
-    #"fusion_tcpdump_warning": "fusion_tcpdump_warning_train.pkl",
-    #"fusion_all": "fusion_iperf_tcpdump_warning_train.pkl",
-    #"iperf_stats": "../../data_pkl/iperf_train_dataset_stats.pkl",
-}
+    sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
+
+from methods.ML.models.knn import KNNModel
+from methods.ML.models.lr import LRModel
+from methods.ML.models.mlp import MLPModel
+from methods.ML.models.rf import RFModel
+from methods.ML.models.svn import SVMModel
+from witness_data import MODALITIES, SCENARIOS, TASKS, baseline_output_dir, processed_dir, read_split_pickle
 
 MODELS = {
     "k-Nearest Neighbors": KNNModel,
@@ -43,8 +28,9 @@ MODELS = {
     "Random Forest": RFModel,
     "Support Vector Machine": SVMModel,
 }
-CSV_DIR = SCRIPT_DIR / "csv"
-PNG_DIR = SCRIPT_DIR / "png"
+MODEL_NAMES = dict(zip(("KNN", "LR", "MLP", "RF", "SVM"), MODELS))
+CSV_DIR = baseline_output_dir("NORMAL") / "csv"
+PNG_DIR = CSV_DIR.parent / "png"
 
 
 def ensure(condition, message):
@@ -52,43 +38,58 @@ def ensure(condition, message):
         raise ValueError(message)
 
 
+def make_model(model_cls, seed):
+    random.seed(seed)
+    np.random.seed(seed)
+    torch.manual_seed(seed)
+    model = model_cls()
+    if model_cls is RFModel:
+        model.model.set_params(random_state=seed)
+    return model
+
+
 def parse_args():
-    parser = argparse.ArgumentParser()
+    parser = argparse.ArgumentParser(description="Run the conventional WITNESS baselines on a fixed split.")
+    parser.add_argument("--dataset", choices=SCENARIOS, default="h2h")
+    parser.add_argument("--data-dir", type=Path, help="Directory containing train/ and test/ modality pickles.")
+    parser.add_argument("--models", nargs="+", choices=MODEL_NAMES, default=list(MODEL_NAMES))
+    parser.add_argument("--modalities", nargs="+", choices=MODALITIES, default=list(MODALITIES))
+    parser.add_argument("--tasks", nargs="+", choices=TASKS, default=list(TASKS))
+    parser.add_argument("--seed", type=int, default=42)
+    parser.add_argument("--threads", type=int, default=2, help="Number of PyTorch CPU threads.")
     parser.add_argument(
         "--train-size",
         type=float,
         default=1.0,
         help="Fraction of the pre-split training set to use.",
     )
-    parser.add_argument("--csv-dir", type=Path, default=CSV_DIR)
-    parser.add_argument("--png-dir", type=Path, default=PNG_DIR)
+    parser.add_argument("--csv-dir", type=Path)
+    parser.add_argument("--png-dir", type=Path)
     parser.add_argument(
         "--end-to-end-classification-only",
         action="store_true",
-        help="Only run end-to-end 12-class fault classification: Normal plus fault types.",
+        help="Only run the detection/classification cascade.",
     )
-    return parser.parse_args()
+    args = parser.parse_args()
+    if not 0 < args.train_size <= 1 or not 0 <= args.seed < 2**32 or args.threads < 1:
+        parser.error("Use 0 < --train-size <= 1, a nonnegative 32-bit seed, and positive --threads.")
+    return args
 
 
 def ensure_output_dirs():
-    CSV_DIR.mkdir(exist_ok=True)
-    PNG_DIR.mkdir(exist_ok=True)
+    CSV_DIR.mkdir(parents=True, exist_ok=True)
+    PNG_DIR.mkdir(parents=True, exist_ok=True)
 
 
-def clear_result_files():
-    ensure_output_dirs()
-    for path in CSV_DIR.glob("*_results.csv"):
-        path.unlink()
+def check_output_files(model_names):
+    for model_name in model_names:
+        path = CSV_DIR / f"{model_name.replace(' ', '_')}_results.csv"
+        if path.exists():
+            raise FileExistsError(f"{path} already exists. Choose a fresh --csv-dir.")
 
 
 def load_dataset_payload(path):
-    with open(path, "rb") as f:
-        data = pickle.load(f)
-
-    ensure("data" in data, f"{path}: missing 'data'.")
-    ensure("faut_type" in data, f"{path}: missing 'faut_type'.")
-    ensure("faut_node" in data, f"{path}: missing 'faut_node'.")
-    return data
+    return read_split_pickle(path)
 
 
 def vectorize_samples(X_raw, max_len):
@@ -119,7 +120,13 @@ def load_dataset_pair(paths):
 
     train_raw = train_data["data"]
     test_raw = test_data["data"]
-    max_len = max(max(len(x) for x in train_raw), max(len(x) for x in test_raw))
+    train_ids, test_ids = train_data["sample_name"], test_data["sample_name"]
+    ensure(len(set(train_ids)) == len(train_ids) and len(set(test_ids)) == len(test_ids),
+           "Duplicate sample IDs.")
+    ensure(not set(train_ids) & set(test_ids), "Train and test IDs overlap.")
+    ensure(list(train_data["feature_names"]) == list(test_data["feature_names"]), "Train/test feature names differ.")
+    max_len = max(map(len, train_raw))
+    ensure(max(map(len, test_raw)) <= max_len, "A test vector is wider than the training representation.")
 
     X_train = vectorize_samples(train_raw, max_len)
     X_test = vectorize_samples(test_raw, max_len)
@@ -360,6 +367,7 @@ def run_task(
     data_name,
     model_name,
     train_size,
+    seed=42,
 ):
     X_tr, y_tr, X_te, y_te, target_names, metric_labels = prepare_task_split(
         task_name,
@@ -375,15 +383,13 @@ def run_task(
     print("Train samples:", X_tr.shape[0])
     print("Test samples:", X_te.shape[0])
     print("Features:", X_tr.shape[1])
-    random_state = 42
-
-    X_tr, y_tr = subsample_training_data(X_tr, y_tr, train_size, random_state)
+    X_tr, y_tr = subsample_training_data(X_tr, y_tr, train_size, seed)
 
     scaler = StandardScaler()
     X_tr = scaler.fit_transform(X_tr)
     X_te = scaler.transform(X_te)
 
-    model = model_cls()
+    model = make_model(model_cls, seed)
     model.fit(X_tr, y_tr)
     y_pred_te = model.predict(X_te)
 
@@ -407,6 +413,7 @@ def run_end_to_end_classification(
     data_name,
     model_name,
     train_size,
+    seed=42,
 ):
     fault_type_names = sorted({label for label in train_type_labels if label != "Normal"})
     missing = sorted({label for label in test_type_labels if label != "Normal"} - set(fault_type_names))
@@ -419,8 +426,6 @@ def run_end_to_end_classification(
     train_y_type = np.array([label_to_id[label] for label in train_type_labels], dtype=int)
     test_y_type = np.array([label_to_id[label] for label in test_type_labels], dtype=int)
     train_y_diagnosis = np.where(train_type_labels == "Normal", 0, 1)
-    random_state = 42
-
     print("\nTask: End-to-End Fault Classification")
     print("Train samples:", X_train.shape[0])
     print("Test samples:", X_test.shape[0])
@@ -431,7 +436,7 @@ def run_end_to_end_classification(
         X_train,
         train_y_diagnosis,
         train_size,
-        random_state,
+        seed,
     )
     test_fault_indices = np.flatnonzero(test_type_labels != "Normal")
     type_te = test_y_type[test_fault_indices]
@@ -440,7 +445,7 @@ def run_end_to_end_classification(
     X_tr_diag = diagnosis_scaler.fit_transform(X_tr_diag)
     X_te_diag = diagnosis_scaler.transform(X_test[test_fault_indices])
 
-    diagnosis_model = model_cls()
+    diagnosis_model = make_model(model_cls, seed)
     diagnosis_model.fit(X_tr_diag, diag_train)
     diag_pred = diagnosis_model.predict(X_te_diag)
 
@@ -451,7 +456,7 @@ def run_end_to_end_classification(
         X_tr_cls_raw,
         y_tr_cls,
         train_size,
-        random_state,
+        seed,
     )
     ensure(
         len(X_tr_cls_raw) > 0,
@@ -460,7 +465,7 @@ def run_end_to_end_classification(
     classification_scaler = StandardScaler()
     X_tr_cls = classification_scaler.fit_transform(X_tr_cls_raw)
 
-    classification_model = model_cls()
+    classification_model = make_model(model_cls, seed)
     classification_model.fit(X_tr_cls, y_tr_cls)
 
     y_pred_e2e = np.zeros_like(type_te)
@@ -491,15 +496,19 @@ def run_end_to_end_classification(
 def main():
     args = parse_args()
     global CSV_DIR, PNG_DIR
-    CSV_DIR = args.csv_dir
-    PNG_DIR = args.png_dir
-    ensure_output_dirs()
-    clear_result_files()
+    output = baseline_output_dir("NORMAL", args.dataset, args.seed)
+    CSV_DIR = args.csv_dir or output / "csv"
+    PNG_DIR = args.png_dir or CSV_DIR.with_name("png")
+    data_dir = args.data_dir or processed_dir(args.dataset, "ML")
+    model_names = [MODEL_NAMES[name] for name in dict.fromkeys(args.models)]
+    check_output_files(model_names)
+    torch.set_num_threads(args.threads)
     end_to_end_summary_rows = []
-    for model_name, model_cls in MODELS.items():
-        for data_name, paths in DATA_FILES.items():
-            X_train, train_type_labels, train_node_labels, X_test, test_type_labels, test_node_labels = load_dataset_pair(paths)
-
+    for data_name in dict.fromkeys(args.modalities):
+        paths = {part: data_dir / part / f"{data_name}_dataset.pkl" for part in ("train", "test")}
+        X_train, train_type_labels, train_node_labels, X_test, test_type_labels, test_node_labels = load_dataset_pair(paths)
+        for model_name in model_names:
+            model_cls = MODELS[model_name]
             print(f"\n{'=' * 65}\nDataset: {data_name}\nTrain: {paths['train'].resolve()}\nTest:  {paths['test'].resolve()}\n{'=' * 65}")
             print(f"\nModel: {model_name}")
 
@@ -513,25 +522,17 @@ def main():
                     data_name,
                     model_name,
                     args.train_size,
+                    args.seed,
                 )
                 end_to_end_summary_rows.append(summary_row)
                 continue
 
-            run_task(
-                X_train, train_type_labels, train_node_labels,
-                X_test, test_type_labels, test_node_labels, model_cls,
-                "Fault Diagnosis", "fault_diagnosis", data_name, model_name, args.train_size
-            )
-            run_task(
-                X_train, train_type_labels, train_node_labels,
-                X_test, test_type_labels, test_node_labels, model_cls,
-                "Fault Classification", "fault_classification", data_name, model_name, args.train_size
-            )
-            run_task(
-                X_train, train_type_labels, train_node_labels,
-                X_test, test_type_labels, test_node_labels, model_cls,
-                "Fault Localization", "fault_localization", data_name, model_name, args.train_size
-            )
+            for task in dict.fromkeys(args.tasks):
+                run_task(
+                    X_train, train_type_labels, train_node_labels,
+                    X_test, test_type_labels, test_node_labels, model_cls,
+                    task.replace("_", " ").title(), task, data_name, model_name, args.train_size, args.seed
+                )
 
     if args.end_to_end_classification_only:
         print_latex_end_to_end_summary(end_to_end_summary_rows)

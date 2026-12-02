@@ -1,4 +1,11 @@
 .vs/
 .idea/
 __pycache__/
-dataset*
+/dataset/
+/dataset*.zip*
+/outputs/
+/methods/outputs/
+/.venv/
+.env
+.env.*
+api_config/

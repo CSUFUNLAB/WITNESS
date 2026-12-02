@@ -5,10 +5,19 @@ import os
 import pickle
 import random
 import re
+import stat
 import warnings
+from pathlib import Path
 
 import numpy as np
 import pandas as pd
+
+if not __package__:
+    import sys
+
+    sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+
+from witness_data import OUTPUTS, SCENARIOS
 
 warnings.filterwarnings("ignore")
 
@@ -25,6 +34,7 @@ fault_type_list = [
     "BeaconLoss",
     "BufferBloat",
     "QueueOverflow",
+    "LinkFailure",
 ]
 
 full_label = [
@@ -63,16 +73,18 @@ BSS_GROUPS = [
 
 
 def parse_args():
-    parser = argparse.ArgumentParser()
+    parser = argparse.ArgumentParser(description="Pack an explicitly selected directory of converted WITNESS samples.")
+    parser.add_argument("--dataset", choices=SCENARIOS, default="h2h")
     parser.add_argument(
         "--root-dir",
-        default=r"..\..\..\data_adhoc",
-        help="Root directory containing raw data folders.",
+        required=True,
+        type=Path,
+        help="Extracted directory containing the sample folders and their converted CSV/JSON files.",
     )
     parser.add_argument(
         "--output-pkl",
-        default="network_data_anonymized.pkl",
-        help="Output pickle path.",
+        type=Path,
+        help="Defaults to methods/outputs/preprocessing/<dataset>/network_data_anonymized.pkl.",
     )
     parser.add_argument(
         "--seed",
@@ -196,8 +208,7 @@ def build_warning_df(file_path):
 
 def build_tcpdump_df(file_path):
     df = read_csv_auto(file_path)
-    if df.shape[1] > 1:
-        df = df.iloc[:, :-1]
+    df = df.drop(columns=[col for col in df if str(col).strip().lower() == "label"])
     numeric_df = df.apply(pd.to_numeric, errors="coerce")
     numeric_df = numeric_df.dropna(axis=1, how="all").fillna(0.0)
     return numeric_df.astype(np.float32)
@@ -235,7 +246,16 @@ def normalize_numeric_df(df, columns):
     return aligned.astype(np.float32)
 
 
+def is_link(path):
+    info = os.lstat(path)
+    return stat.S_ISLNK(info.st_mode) or bool(
+        getattr(info, "st_file_attributes", 0) & stat.FILE_ATTRIBUTE_REPARSE_POINT
+    )
+
+
 def build_raw_data_dict(root_dir):
+    if not root_dir.is_dir() or is_link(root_dir):
+        raise ValueError("Select an extracted raw sample directory, rather than an archive or directory link.")
     data_dict = {
         "feature": {
             "iperf": full_label.copy(),
@@ -247,6 +267,11 @@ def build_raw_data_dict(root_dir):
 
     count = 0
     for root, dirs, files in os.walk(root_dir):
+        if Path(root) == root_dir:
+            dirs[:] = [d for d in dirs if re.search(r"data_fault_.+_index_\d+$", d)]
+        elif Path(root).parent == root_dir:
+            dirs[:] = [d for d in dirs if re.fullmatch(r"node_\d+", d)]
+        dirs[:] = [d for d in dirs if not is_link(Path(root) / d)]
         dirs.sort()
         files.sort()
         for filename in files:
@@ -258,6 +283,8 @@ def build_raw_data_dict(root_dir):
                 continue
 
             file_path = os.path.join(root, filename)
+            if is_link(file_path):
+                continue
             rel_path = os.path.relpath(file_path, root_dir)
             parts = rel_path.split(os.sep)
             if len(parts) < 3:
@@ -329,13 +356,15 @@ def build_raw_data_dict(root_dir):
     if not data_dict["feature"]["warning"]:
         data_dict["feature"]["warning"] = DEFAULT_WARNING_COLUMNS.copy()
 
+    if not data_dict["data"]:
+        raise ValueError(f"No converted WITNESS samples were found in {root_dir}.")
     return data_dict
 
 
-def build_fault_label(fault_dict, anonymized_positions):
+def build_fault_label(fault_dict, anonymized_positions, is_adhoc):
     fault_label = pd.DataFrame(
         0,
-        index=fault_type_list,
+        index=fault_type_list if is_adhoc else fault_type_list[:-1],
         columns=ANON_NODE_IDS,
         dtype=int,
     )
@@ -343,7 +372,7 @@ def build_fault_label(fault_dict, anonymized_positions):
         if fault_type == "Normal":
             continue
         if fault_type not in fault_label.index:
-            continue
+            raise ValueError(f"Unexpected fault type for this scenario: {fault_type}")
         for node in nodes:
             anon_idx = anonymized_positions.get(node)
             if anon_idx is not None:
@@ -394,10 +423,17 @@ def stable_seed(token, base_seed):
     return int(digest[:16], 16)
 
 
-def anonymize_sample(sample, total_fault_type, fault_index, feature_dict, base_seed):
+def anonymize_sample(sample, total_fault_type, fault_index, feature_dict, base_seed, is_adhoc):
     raw_nodes = sample.get("data", {})
-    selected_group = choose_group(sample, total_fault_type, fault_index)
-    selected_nodes = list(selected_group["nodes"])[:ANON_NODE_COUNT]
+    if is_adhoc:
+        selected_nodes = sorted(raw_nodes)
+        if len(selected_nodes) > ANON_NODE_COUNT:
+            raise ValueError(f"Ad hoc sample {total_fault_type}/{fault_index} has more than eight nodes.")
+        selected_ap = None
+    else:
+        selected_group = choose_group(sample, total_fault_type, fault_index)
+        selected_nodes = list(selected_group["nodes"])[:ANON_NODE_COUNT]
+        selected_ap = selected_group["ap"]
 
     token = f"{total_fault_type}:{fault_index}"
     rng = random.Random(stable_seed(token, base_seed))
@@ -435,8 +471,10 @@ def anonymize_sample(sample, total_fault_type, fault_index, feature_dict, base_s
             "warning": {0: make_empty_frame(feature_dict["warning"])},
         }
 
-    fault_label = build_fault_label(sample.get("fault_dict", {}), anonymized_positions)
+    fault_label = build_fault_label(sample.get("fault_dict", {}), anonymized_positions, is_adhoc)
     fault_node_ordinal = build_fault_node_ordinal(sample, anonymized_positions)
+    if sample["fault_nodes"] and not fault_node_ordinal:
+        raise ValueError(f"Fault node missing from the selected topology: {total_fault_type}/{fault_index}")
     node_mapping = {
         anon_idx: shuffled_nodes[anon_idx] if anon_idx < len(shuffled_nodes) else None
         for anon_idx in ANON_NODE_IDS
@@ -447,13 +485,13 @@ def anonymize_sample(sample, total_fault_type, fault_index, feature_dict, base_s
         "fault_label": fault_label,
         "fault_node_ordinal": fault_node_ordinal,
         "node_mapping": node_mapping,
-        "selected_bss_ap": selected_group["ap"],
+        "selected_bss_ap": selected_ap,
         "selected_bss_nodes": selected_nodes,
         "fault_nodes_original": sample.get("fault_nodes", []),
     }
 
 
-def anonymize_data_dict(raw_dict, seed):
+def anonymize_data_dict(raw_dict, seed, is_adhoc=False):
     feature_dict = {
         "iperf": list(raw_dict["feature"]["iperf"] or full_label),
         "tcpdump": list(raw_dict["feature"]["tcpdump"] or []),
@@ -470,6 +508,7 @@ def anonymize_data_dict(raw_dict, seed):
                 fault_index,
                 feature_dict,
                 seed,
+                is_adhoc,
             )
 
     return anonymized
@@ -490,14 +529,19 @@ def print_summary(data_dict):
 
 def main():
     args = parse_args()
-    raw_dict = build_raw_data_dict(args.root_dir)
-    anonymized = anonymize_data_dict(raw_dict, args.seed)
+    root_dir = args.root_dir.absolute()
+    output = args.output_pkl or OUTPUTS / "preprocessing" / args.dataset / "network_data_anonymized.pkl"
+    if output.exists():
+        raise FileExistsError(f"{output} already exists. Choose a fresh --output-pkl.")
+    raw_dict = build_raw_data_dict(root_dir)
+    anonymized = anonymize_data_dict(raw_dict, args.seed, is_adhoc=args.dataset == "adhoc")
     print_summary(anonymized)
 
-    with open(args.output_pkl, "wb") as f:
-        pickle.dump(anonymized, f)
+    output.parent.mkdir(parents=True, exist_ok=True)
+    with output.open("xb") as f:
+        pickle.dump(anonymized, f, protocol=pickle.HIGHEST_PROTOCOL)
 
-    print(f"saved {args.output_pkl}")
+    print(f"saved {output}")
 
 
 if __name__ == "__main__":
